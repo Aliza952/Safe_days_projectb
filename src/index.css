@@ -1,0 +1,146 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+
+@layer base {
+  :root {
+    /* Cultural Color Palette - North East India Inspired */
+    --background: 48 20% 95%; /* Light bamboo beige */
+    --foreground: 220 20% 15%; /* Deep charcoal */
+    
+    /* Primary - Forest Green */
+    --primary: 140 60% 25%; /* Deep forest green */
+    --primary-foreground: 48 20% 95%;
+    --primary-glow: 140 50% 35%;
+    
+    /* Secondary - Deep Indigo */
+    --secondary: 235 50% 25%; /* Deep indigo */
+    --secondary-foreground: 48 20% 95%;
+    
+    /* Accent - Saffron */
+    --accent: 35 85% 60%; /* Vibrant saffron */
+    --accent-foreground: 220 20% 15%;
+    --accent-light: 35 70% 75%;
+    
+    /* Cultural Neutrals - Bamboo Tones */
+    --bamboo: 48 25% 85%; /* Light bamboo */
+    --bamboo-dark: 48 15% 70%; /* Darker bamboo */
+    --bamboo-foreground: 220 20% 20%;
+    
+    /* System Colors */
+    --card: 48 20% 98%;
+    --card-foreground: 220 20% 15%;
+    
+    --popover: 48 20% 98%;
+    --popover-foreground: 220 20% 15%;
+    
+    --muted: 48 15% 88%;
+    --muted-foreground: 220 15% 45%;
+    
+    --destructive: 0 65% 50%;
+    --destructive-foreground: 48 20% 95%;
+    
+    --border: 48 15% 85%;
+    --input: 48 15% 85%;
+    --ring: 140 60% 25%;
+    
+    --radius: 0.75rem;
+    
+    /* Cultural Gradients */
+    --gradient-forest: linear-gradient(135deg, hsl(140 60% 25%), hsl(140 50% 35%));
+    --gradient-mountain: linear-gradient(135deg, hsl(235 50% 25%), hsl(220 40% 30%));
+    --gradient-sunrise: linear-gradient(135deg, hsl(35 85% 60%), hsl(25 80% 55%));
+    --gradient-cultural: linear-gradient(135deg, hsl(140 60% 25%), hsl(235 50% 25%), hsl(35 85% 60%));
+    
+    /* Traditional Pattern Shadows */
+    --shadow-cultural: 0 4px 20px hsl(140 60% 25% / 0.15);
+    --shadow-elegant: 0 8px 30px hsl(220 40% 30% / 0.12);
+    --shadow-warm: 0 4px 15px hsl(35 85% 60% / 0.2);
+    
+    /* Animation Timing */
+    --transition-cultural: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .dark {
+    --background: 220 25% 8%;
+    --foreground: 48 20% 95%;
+    
+    --primary: 140 50% 40%;
+    --primary-foreground: 220 25% 8%;
+    
+    --secondary: 235 40% 35%;
+    --secondary-foreground: 48 20% 95%;
+    
+    --accent: 35 85% 65%;
+    --accent-foreground: 220 25% 8%;
+    
+    --card: 220 25% 12%;
+    --card-foreground: 48 20% 95%;
+    
+    --border: 220 20% 20%;
+    --input: 220 20% 20%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold tracking-tight;
+  }
+  
+  /* Cultural Pattern Backgrounds */
+  .pattern-tribal {
+    background-image: 
+      radial-gradient(circle at 25% 25%, hsl(var(--primary) / 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 75% 75%, hsl(var(--accent) / 0.08) 0%, transparent 50%);
+  }
+  
+  .pattern-mountain {
+    background: linear-gradient(135deg, 
+      hsl(var(--primary) / 0.05) 0%, 
+      hsl(var(--secondary) / 0.08) 50%, 
+      hsl(var(--accent) / 0.05) 100%);
+  }
+}
+
+@layer components {
+  /* Cultural Button Variants */
+  .btn-cultural {
+    @apply relative overflow-hidden font-medium transition-all duration-300;
+    background: var(--gradient-cultural);
+    box-shadow: var(--shadow-cultural);
+  }
+  
+  .btn-cultural:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px hsl(var(--primary) / 0.25);
+  }
+  
+  /* Traditional Card Styling */
+  .card-cultural {
+    @apply relative backdrop-blur-sm;
+    background: linear-gradient(145deg, 
+      hsl(var(--card) / 0.8), 
+      hsl(var(--card) / 0.95));
+    border: 1px solid hsl(var(--border) / 0.5);
+    box-shadow: var(--shadow-elegant);
+  }
+  
+  .card-cultural::before {
+    content: '';
+    @apply absolute inset-0 rounded-[inherit] opacity-60;
+    background: radial-gradient(circle at top right, 
+      hsl(var(--accent) / 0.1), 
+      transparent 50%);
+  }
+}
