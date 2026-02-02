@@ -13,6 +13,7 @@ import culturalRoutes from './routes/cultural.js';
 import geofencingRoutes from './routes/geofencing.js';
 import blockchainRoutes from './routes/blockchain.js';
 import dashboardRoutes from './routes/dashboard.js';
+import chatRoutes from "./routes/chat.js";
 
 // Import middleware
 import { authenticateToken } from './middleware/auth.js';
@@ -74,6 +75,7 @@ app.use(morgan('combined'));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(rateLimiter);
+app.use("/api/chat", chatRoutes);
 
 /* -------------------------------------------------------
    ✅ HEALTH CHECK

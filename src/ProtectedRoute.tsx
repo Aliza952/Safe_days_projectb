@@ -1,35 +1,40 @@
-import React from 'react';
-import { Navigate } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
+import React from "react";
+import { Navigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  allowedRoles?: ('tourist' | 'police' | 'transport' | 'superadmin')[];
+  allowedRoles?: ("tourist" | "police" | "transport" | "superadmin")[];
 }
 
-const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles }) => {
-  const { user, isAuthenticated } = useAuth();
+const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
+  children,
+  allowedRoles,
+}) => {
+  const { user } = useAuth();
 
-  if (!isAuthenticated) {
+  // 🔐 If user not logged in
+  if (!user) {
     return <Navigate to="/login" replace />;
   }
 
-  if (allowedRoles && user && !allowedRoles.includes(user.role)) {
-    // Redirect to appropriate dashboard based on user role
+  // 🚦 If role restriction exists & user role not allowed
+  if (allowedRoles && !allowedRoles.includes(user.role)) {
     switch (user.role) {
-      case 'tourist':
+      case "tourist":
         return <Navigate to="/dashboard" replace />;
-      case 'police':
+      case "police":
         return <Navigate to="/police" replace />;
-      case 'transport':
+      case "transport":
         return <Navigate to="/transport" replace />;
-      case 'superadmin':
+      case "superadmin":
         return <Navigate to="/superadmin" replace />;
       default:
         return <Navigate to="/login" replace />;
     }
   }
 
+  // ✅ Access granted
   return <>{children}</>;
 };
 

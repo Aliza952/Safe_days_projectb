@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Shield, AlertTriangle, MapPin, Music, Users, Camera, Play, Volume2, Heart, Eye, EyeOff, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,15 +13,36 @@ import CulturalModal, { CULTURAL_DATA } from "@/CulturalModal";
 import traditionalDance from "@/assets/traditional-dance.jpg";
 import northeastNature from "@/assets/northeast-nature.jpg";
 import traditionalCrafts from "@/assets/traditional-crafts.jpg";
+import { supabase } from "@/lib/supabaseClient";
 
 const TouristDashboard = () => {
   const { user, logout } = useAuth();
   const [showBlockchainId, setShowBlockchainId] = useState(false);
+  const [blockchainId, setBlockchainId] = useState<string | null>(null);
   const [verificationCode, setVerificationCode] = useState("");
   const [sosActive, setSosActive] = useState(false);
   const [currentSong, setCurrentSong] = useState<number | null>(null);
   const [selectedCulturalItem, setSelectedCulturalItem] = useState<any>(null);
   const [modalOpen, setModalOpen] = useState(false);
+useEffect(() => {
+  const fetchBlockchainId = async () => {
+    if (!user?.id) return;
+
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("blockchain_id")
+      .eq("id", user.id)
+      .single();
+
+    if (!error) {
+      setBlockchainId(data?.blockchain_id);
+    }
+  };
+
+  fetchBlockchainId();
+}, [user]);
+
+
 
   const folkSongs = [
     { name: "Bihu Geet", region: "Assam", description: "Traditional spring festival song" },
@@ -158,7 +179,24 @@ const TouristDashboard = () => {
                   <div className="space-y-3">
                     <div className="bg-primary/5 border border-primary/20 rounded-lg p-3">
                       <p className="text-sm font-medium">Your Blockchain ID:</p>
-                      <p className="font-mono text-primary">BLK-NE-TOUR-001-ASAM</p>
+                      <div className="flex items-center justify-between gap-2">
+  <p className="font-mono text-primary break-all">
+    {blockchainId || "Loading..."}
+  </p>
+
+  <Button
+    size="sm"
+    variant="outline"
+    onClick={() => {
+      navigator.clipboard.writeText(blockchainId || "");
+      alert("Blockchain ID copied!");
+    }}
+  >
+    Copy
+  </Button>
+</div>
+
+
                     </div>
                     <Button 
                       onClick={() => setShowBlockchainId(false)} 

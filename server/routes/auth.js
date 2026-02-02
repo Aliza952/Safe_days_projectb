@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { v4 as uuidv4 } from "uuid";
 import { supabase } from "../supabaseClient.js";
 import { generateToken } from "../middleware/auth.js";
+import crypto from "crypto";
 
 const router = express.Router();
 
@@ -17,13 +18,16 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    // Find user in Supabase
-    const { data: user, error } = await supabase
-      .from("users")
-      .select("*")
-      .eq("identifier", identifier)
-      .eq("role", userType)
-      .maybeSingle();
+const { data: user, error } = await supabase
+  .from("profiles")
+  .select("*")
+  .or(
+    `email.eq.${identifier},blockchain_id.eq.${identifier}`
+  )
+  .eq("role", userType)
+  .maybeSingle();
+
+
 
     if (error) return res.status(500).json({ error: error.message });
     if (!user) return res.status(401).json({ error: "Invalid credentials" });
@@ -40,7 +44,7 @@ router.post("/login", async (req, res) => {
 
     // Update last_login
     await supabase
-      .from("users")
+      .from("profiles")
       .update({ last_login: new Date().toISOString() })
       .eq("id", user.id);
 
@@ -72,17 +76,23 @@ router.post("/register", async (req, res) => {
 
     // Check if user exists
     const { data: existing } = await supabase
-      .from("users")
+      .from("profiles")
       .select("id")
       .eq("email", email)
       .maybeSingle();
     if (existing) return res.status(409).json({ error: "User already exists" });
 
     const hashedPassword = await bcrypt.hash(password, 12);
-    const blockchainId = `BLK-NE-${userType.toUpperCase().substring(0, 4)}-${Date.now()}`;
+    const raw = uuidv4() + Date.now();
+const hash = crypto.createHash("sha256").update(raw).digest("hex");
+
+const blockchainId = `BLK-NE-${userType
+  .toUpperCase()
+  .substring(0, 4)}-${hash.substring(0, 24)}`;
+
 
     const { data: newUser, error } = await supabase
-      .from("users")
+      .from("profiles")
       .insert([
         {
           id: uuidv4(),
@@ -110,9 +120,13 @@ router.post("/register", async (req, res) => {
       },
     });
   } catch (err) {
-    console.error("Registration error:", err);
-    res.status(500).json({ error: "Registration failed" });
-  }
+  console.error("🔥 REGISTER ERROR FULL:", err);
+  res.status(500).json({
+    error: err.message || err.toString(),
+  });
+}
+
+
 });
 
 // ✅ VERIFY TOKEN
@@ -128,7 +142,7 @@ router.get("/verify", async (req, res) => {
     );
 
     const { data: user } = await supabase
-      .from("users")
+      .from("profiles")
       .select("*")
       .eq("id", decoded.id)
       .maybeSingle();

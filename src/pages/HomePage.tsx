@@ -1,4 +1,6 @@
 // src/pages/HomePage.tsx
+import { useAuth } from "@/contexts/AuthContext";
+import { createClient } from "@supabase/supabase-js";
 import { useState } from "react";
 import {
   Shield,
@@ -30,10 +32,46 @@ import heroImage from "@/assets/hero-northeast.jpg";
 import traditionalDance from "@/assets/traditional-dance.jpg";
 import northeastNature from "@/assets/northeast-nature.jpg";
 import traditionalCrafts from "@/assets/traditional-crafts.jpg";
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL!,
+  import.meta.env.VITE_SUPABASE_ANON_KEY!
+);
 
 const HomePage = () => {
-  const navigate = useNavigate();
-  const [chatOpen, setChatOpen] = useState(false);
+  const { user, setUser } = useAuth();
+const navigate = useNavigate();
+const handleLogout = async () => {
+  await supabase.auth.signOut();
+
+  // ❌ DO NOT remove registered user
+  // localStorage.removeItem("user");  <-- never do this
+
+  // ✅ Only remove session
+  localStorage.removeItem("session");
+
+  setUser(null);
+  navigate("/login");
+};
+
+const [chatOpen, setChatOpen] = useState(false);
+  const [messages, setMessages] = useState<
+  {
+    role: "user" | "assistant";
+    content: string;
+    type?: "options";
+  }[]
+>([
+  {
+    role: "assistant",
+    content:
+      "👋 Welcome! I’m your AI assistant for the Tourist Safety & Incident Response System.\n\nWhat would you like help with?",
+    type: "options",
+  },
+]);
+
+
+const [input, setInput] = useState("");
+
   const [selectedCulturalItem, setSelectedCulturalItem] = useState<any>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -101,6 +139,35 @@ const HomePage = () => {
         "Digital documentation of tribal art, handicrafts, and traditional practices.",
     },
   ];
+const handleQuickQuery = async (text: string) => {
+  setMessages((prev) => [
+    ...prev,
+    { role: "user", content: text },
+  ]);
+
+  try {
+    const res = await fetch("http://localhost:5000/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text }),
+    });
+
+    const data = await res.json();
+
+    setMessages((prev) => [
+      ...prev,
+      { role: "assistant", content: data.reply },
+    ]);
+  } catch {
+    setMessages((prev) => [
+      ...prev,
+      {
+        role: "assistant",
+        content: "⚠️ Could not reach server.",
+      },
+    ]);
+  }
+};
 
   return (
     <div className="min-h-screen text-white bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
@@ -113,7 +180,7 @@ const HomePage = () => {
               <Shield className="h-5 w-5 text-cyan-300" />
             </span>
             <span className="text-lg md:text-xl font-semibold tracking-tight">
-              NE Tourist Safety System
+              Tourist Safety System
             </span>
           </div>
 
@@ -135,12 +202,26 @@ const HomePage = () => {
 
           {/* Right: Login */}
           <div className="justify-self-end">
-            <Button
-              asChild
-              className={`bg-cyan-500 text-slate-900 font-semibold hover:bg-cyan-400 border-0 shadow-lg shadow-cyan-500/25 px-5 py-2 rounded-xl ${focusRing}`}
-            >
-              <a href="/login">Login</a>
-            </Button>
+            {user ? (
+  <div className="flex items-center gap-3">
+    <span className="text-white/80">Hi, {user.full_name}</span>
+    <Button
+  className="bg-red-500 hover:bg-red-600"
+  onClick={handleLogout}
+>
+  Logout
+</Button>
+
+  </div>
+) : (
+  <Button
+    asChild
+    className="bg-cyan-500 text-slate-900 font-semibold hover:bg-cyan-400"
+  >
+    <a href="/login">Login</a>
+  </Button>
+)}
+
           </div>
         </div>
       </header>
@@ -177,14 +258,14 @@ const HomePage = () => {
                 className={`text-lg px-8 py-4 rounded-2xl bg-blue-600 hover:bg-blue-500 font-semibold shadow-xl shadow-blue-600/30 ring-1 ring-blue-300/30 ${focusRing} animate-none`}
                 onClick={() => navigate("/emergency-sos")}
               >
-                <AlertTriangle className="h-5 w-5 mr-2" />
+                <AlertTriangle className="h-5 w-4 mr-0" />
                 Emergency SOS
               </Button>
 
               <Button
                 size="lg"
                 variant="outline"
-                className={`text-lg px-8 py-4 rounded-2xl border border-cyan-300/60 text-cyan-200 bg-cyan-400/10 hover:bg-cyan-400/20 hover:text-white shadow-md shadow-cyan-500/20 ${focusRing}`}
+                className={`text-lg px-6 py-4 rounded-2xl border border-cyan-300/60 text-cyan-200 bg-cyan-400/10 hover:bg-cyan-400/20 hover:text-white shadow-md shadow-cyan-500/20 ${focusRing}`}
                 onClick={() =>
                   document
                     .getElementById("features")
@@ -200,8 +281,8 @@ const HomePage = () => {
                 className={`text-lg px-8 py-4 rounded-2xl bg-black hover:bg-zinc-900 font-semibold shadow-lg shadow-black/30 ${focusRing}`}
                 onClick={() => navigate("/safezone")}
               >
-                <MapPin className="h-5 w-5 mr-2" />
-                Check My Safe Zone
+                <MapPin className="h-5 w-5 mr-0" />
+                Check Safe Zone
               </Button>
             </div>
 
@@ -505,24 +586,142 @@ const HomePage = () => {
 
       {/* AI Chatbot */}
       {chatOpen && (
-        <div className="fixed bottom-20 right-4 w-80 h-96 bg-slate-900/90 border border-white/10 rounded-xl backdrop-blur-md shadow-[0_0_24px_rgba(0,0,0,0.4)] z-50">
-          <div className="p-4 border-b border-white/10 flex items-center justify-between">
-            <h3 className="font-semibold">Cultural AI Assistant</h3>
-            <Button
-              variant="ghost"
-              size="sm"
-              className={`text-white hover:bg-white/10 ${focusRing}`}
-              onClick={() => setChatOpen(false)}
-            >
-              ×
-            </Button>
-          </div>
-          <div className="p-4 text-sm text-white/75">
-            Hello! I can help you with cultural information, safety tips, and
-            travel guidance for North East India.
-          </div>
-        </div>
-      )}
+  <div className="fixed bottom-20 right-4 w-80 h-96 bg-slate-900/90 border border-white/10 rounded-xl backdrop-blur-md shadow-[0_0_24px_rgba(0,0,0,0.4)] z-50 flex flex-col">
+    {/* Header */}
+    <div className="p-4 border-b border-white/10 flex items-center justify-between">
+      <h3 className="font-semibold"> AI Assistant</h3>
+      <Button
+        variant="ghost"
+        size="sm"
+        className={`text-white hover:bg-white/10 ${focusRing}`}
+        onClick={() => setChatOpen(false)}
+      >
+        ×
+      </Button>
+    </div>
+
+    {/* Messages */}
+    <div className="flex-1 p-4 overflow-y-auto space-y-3 text-sm">
+      {messages.map((msg, index) => (
+  <div
+    key={index}
+    className={`p-3 rounded-lg max-w-[90%] whitespace-pre-line ${
+      msg.role === "user"
+        ? "bg-blue-600 ml-auto text-right"
+        : "bg-white/10"
+    }`}
+  >
+    {msg.content}
+
+    {/* First-message options */}
+    {msg.type === "options" && (
+      <div className="mt-3 flex flex-col gap-2">
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => handleQuickQuery("Explain what this website does")}
+        >
+          🤖 What is this website?
+        </Button>
+
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() =>
+            handleQuickQuery("How does Emergency SOS work?")
+          }
+        >
+          🚨 Emergency & SOS
+        </Button>
+
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() =>
+            handleQuickQuery("Explain Safe Zones and safety monitoring")
+          }
+        >
+          🛡️ Safety & Safe Zones
+        </Button>
+
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() =>
+            handleQuickQuery("Explain dashboards and user roles")
+          }
+        >
+          📊 Dashboards & Roles
+        </Button>
+
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => setChatOpen(false)}
+        >
+          ❓ Ask something else
+        </Button>
+      </div>
+    )}
+  </div>
+))}
+</div>
+
+    {/* Input */}
+    <div className="p-3 border-t border-white/10 flex gap-2">
+      <input
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        placeholder="Ask about safety, culture..."
+        className="flex-1 rounded-lg bg-slate-800 px-3 py-2 text-sm outline-none text-white"
+      />
+      <Button
+        size="sm"
+        className="bg-blue-600 hover:bg-blue-500"
+       onClick={async () => {
+  if (!input.trim()) return;
+
+  const userMessage = input;
+
+  // show user message immediately
+  setMessages((prev) => [
+    ...prev,
+    { role: "user", content: userMessage },
+  ]);
+  setInput("");
+
+  try {
+    const res = await fetch("http://localhost:5000/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ message: userMessage }),
+    });
+
+    const data = await res.json();
+
+    setMessages((prev) => [
+      ...prev,
+      { role: "assistant", content: data.reply },
+    ]);
+  } catch (error) {
+    setMessages((prev) => [
+      ...prev,
+      {
+        role: "assistant",
+        content: "⚠️ Could not reach server.",
+      },
+    ]);
+  }
+}}
+
+      >
+        Send
+      </Button>
+    </div>
+  </div>
+)}
 
       {/* Floating Chat Toggle */}
       <Button

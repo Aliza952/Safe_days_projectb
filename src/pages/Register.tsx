@@ -7,9 +7,21 @@ import { Label } from "@/components/ui/label";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import heroImage from "@/assets/hero-northeast.jpg";
-import { postJSON } from "@/lib/api";
+// ⬇️ use Supabase directly (remove postJSON)
+import { supabase } from "@/lib/supabaseClient";
 
 const Register = () => {
+    // ✅ Fake Blockchain ID Generator
+  const generateFakeBlockchainId = () => {
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let id = "BLK-";
+    for (let i = 0; i < 16; i++) {
+      id += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return id;
+  };
+
+
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -22,6 +34,8 @@ const Register = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [generatedBlockchainId, setGeneratedBlockchainId] = useState<string | null>(null);
+  const [showBlockchainPopup, setShowBlockchainPopup] = useState(false);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -73,18 +87,62 @@ const Register = () => {
 
     try {
       setIsLoading(true);
-      await postJSON<{ message: string; user: any }>("/api/auth/register", {
-        name,
+
+      // ✅ Create user with Supabase Auth. Metadata will populate the `profiles` table via your trigger.
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
+        options: {
+          data: { full_name: name, role: "tourist" },
+          // If you later enable email confirmations, you can add:
+          // emailRedirectTo: "http://localhost:8080"
+        },
       });
+
+      if (error) throw error;
+
+ // 🔗 Try to create Blockchain ID (non-blocking)
+// ✅ Generate Fake Blockchain ID
+const fakeId = generateFakeBlockchainId();
+setGeneratedBlockchainId(fakeId);
+setShowBlockchainPopup(true);
+
+// ✅ SAVE TO LOCAL STORAGE (FOR LOGIN)
+localStorage.setItem(
+  "user",
+  JSON.stringify({
+    name: name,        
+     email: email,     // ✅ ADD THIS
+    blockchainId: fakeId,
+    password: password,
+  })
+);
+
+
+// ✅ SAVE TO SUPABASE PROFILE
+await supabase
+  .from("profiles")
+  .update({
+    blockchain_id: fakeId
+  })
+  .eq("email", email);
+
+return;
+
+
+
+// ✅ SHOW BLOCKCHAIN ID
+// If email confirmations are OFF, a session exists immediately. If ON, user must verify email first.
+      const needsEmailConfirmation = !data.session;
 
       toast({
         title: "Registration Successful",
-        description: "Welcome to NE Tourist Safety System! Please login to continue.",
+        description: needsEmailConfirmation
+          ? "Please check your inbox to confirm your email before logging in."
+          : "Welcome to SAFE DAYS! Please login to continue.",
       });
 
-      navigate("/login");
+navigate("/login");
     } catch (error: any) {
       toast({
         title: "Registration Failed",
@@ -115,7 +173,6 @@ const Register = () => {
             <Shield className="h-8 w-8 text-emerald-400" />
             <span className="text-2xl font-bold tracking-wide text-white">SAFE DAYS</span>
           </div>
-          <p className="text-sm text-white/70">Join our smart safety network</p>
         </div>
 
         {/* Card */}
@@ -251,9 +308,55 @@ const Register = () => {
             </div>
           </CardContent>
         </Card>
-      </div>
+            </div>
+
+      {/* 🔐 Blockchain ID Popup */}
+      {showBlockchainPopup && generatedBlockchainId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
+          <div className="bg-zinc-900 rounded-xl p-6 w-[90%] max-w-md text-center shadow-xl border border-emerald-500">
+
+            <h2 className="text-xl font-bold text-white mb-2">
+              Your Blockchain ID
+            </h2>
+
+            <p className="text-emerald-400 font-mono text-lg break-all mb-3">
+              {generatedBlockchainId}
+            </p>
+
+            <p className="text-sm text-gray-300 mb-4">
+              Save this ID carefully. You will use this to login.
+            </p>
+
+            <div className="flex gap-3">
+              <Button
+                className="flex-1"
+                onClick={() => {
+                  navigator.clipboard.writeText(generatedBlockchainId);
+                  alert("Copied!");
+                }}
+              >
+                Copy ID
+              </Button>
+
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => {
+                  setShowBlockchainPopup(false);
+                  navigate("/login");
+                }}
+              >
+                Go To Login
+              </Button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
     </div>
   );
+  
 };
 
 export default Register;

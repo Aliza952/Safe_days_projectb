@@ -1,4 +1,5 @@
 // src/pages/Login.tsx
+import { createClient } from "@supabase/supabase-js";
 import { useState } from "react";
 import { Shield, Eye, EyeOff, User, Car, UserCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,11 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import heroImage from "@/assets/hero-northeast.jpg";
+
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL!,
+  import.meta.env.VITE_SUPABASE_ANON_KEY!
+);
 
 type RoleId = "tourist" | "police" | "transport" | "superadmin";
 
@@ -25,8 +31,8 @@ const roleOptions: {
 ];
 
 const Login = () => {
+  const { setUser } = useAuth();
   const navigate = useNavigate();
-  const { login } = useAuth();
   const { toast } = useToast();
 
   const [showPassword, setShowPassword] = useState(false);
@@ -35,46 +41,49 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedRole) return;
+ const handleLogin = async (e: React.FormEvent) => {
+  e.preventDefault();
 
-    setIsLoading(true);
-    try {
-      const success = login(identifier, password, selectedRole);
-      if (success) {
-        toast({ title: "Welcome back 👋", description: "Login successful." });
-        switch (selectedRole) {
-          case "tourist":
-            navigate("/dashboard");
-            break;
-          case "police":
-            navigate("/police");
-            break;
-          case "transport":
-            navigate("/transport");
-            break;
-          case "superadmin":
-            navigate("/superadmin");
-            break;
-        }
-      } else {
-        toast({
-          title: "Login failed",
-          description: "Invalid credentials. Please check your ID and password.",
-          variant: "destructive",
-        });
-      }
-    } catch {
-      toast({
-        title: "Authentication error",
-        description: "Something went wrong. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  if (!selectedRole) return;
+
+  const savedUser = localStorage.getItem("user");
+
+  if (!savedUser) {
+    toast({
+      title: "No user found",
+      description: "Please register first",
+      variant: "destructive",
+    });
+    return;
+  }
+
+  const user = JSON.parse(savedUser);
+
+  // Check blockchain ID + password
+  if (
+    (identifier === user.blockchainId || identifier === user.email) &&
+  password === user.password
+  ) {
+    setUser({
+      id: "local-user",
+      full_name: user.name,
+      role: selectedRole,
+    });
+
+    toast({
+      title: "Login Successful",
+      description: "Welcome back!",
+    });
+
+    navigate("/dashboard");
+  } else {
+    toast({
+      title: "Login failed",
+      description: "Invalid login credentials",
+      variant: "destructive",
+    });
+  }
+};
 
   const selected = roleOptions.find(r => r.id === selectedRole);
 
@@ -154,14 +163,16 @@ const Login = () => {
               <form onSubmit={handleLogin} className="space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="identifier" className="text-white/90">
-                    {selectedRole === "tourist" ? "Blockchain ID" : "ID"}
-                  </Label>
-                  <Input
-                    id="identifier"
-                    type="text"
-                    placeholder={selectedRole === "tourist" ? "Enter your blockchain id (e.g., 12345)" : "Enter your ID"}
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
+  Email or Blockchain ID
+</Label>
+
+<Input
+  id="identifier"
+  type="text"
+  placeholder="Enter Email or Blockchain ID"
+  value={identifier}
+  onChange={(e) => setIdentifier(e.target.value)}
+
                     className="h-11 border-white/30 bg-white/10 text-white placeholder:text-gray-300 focus-visible:ring-emerald-400"
                     required
                   />
@@ -169,17 +180,16 @@ const Login = () => {
 
                 <div className="space-y-1.5">
                   <Label htmlFor="password" className="text-white/90">
-                    {selectedRole === "tourist" ? "Last 4 digits of Aadhaar/Passport" : "Password"}
+                    Password
                   </Label>
                   <div className="relative">
                     <Input
                       id="password"
                       type={showPassword ? "text" : "password"}
-                      placeholder={selectedRole === "tourist" ? "Enter last 4 digits" : "Enter your password"}
+                      placeholder="Enter your password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="h-11 border-white/30 bg-white/10 pr-10 text-white placeholder:text-gray-300 focus-visible:ring-emerald-400"
-                      maxLength={selectedRole === "tourist" ? 4 : undefined}
                       required
                     />
                     <button
@@ -195,11 +205,6 @@ const Login = () => {
                       )}
                     </button>
                   </div>
-                  {selectedRole === "tourist" && (
-                    <p className="text-xs text-gray-300">
-                      Enter the last 4 digits of your Aadhaar card or Passport number.
-                    </p>
-                  )}
                 </div>
 
                 <Button
@@ -235,17 +240,29 @@ const Login = () => {
           </Card>
         )}
 
-        {/* register */}
-        <div className="mt-6 text-center">
-          <p className="text-sm text-gray-300">Don’t have an account?</p>
-          <Button
-            variant="link"
-            className="text-emerald-400 hover:text-emerald-300"
-            onClick={() => navigate("/register")}
-          >
-            Register now
-          </Button>
-        </div>
+        {/* register & back */}
+<div className="mt-6 text-center space-y-2">
+  <p className="text-sm text-gray-300">Don’t have an account?</p>
+
+  <Button
+    variant="link"
+    className="text-emerald-400 hover:text-emerald-300"
+    onClick={() => navigate("/register")}
+  >
+    Register now
+  </Button>
+
+  <div>
+    <Button
+      variant="link"
+      className="text-gray-300 hover:text-white"
+      onClick={() => navigate("/")}
+    >
+      ← Back to Home
+    </Button>
+  </div>
+</div>
+
       </div>
     </div>
   );
