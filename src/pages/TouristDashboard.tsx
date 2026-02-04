@@ -1,423 +1,241 @@
-import { useState, useEffect } from "react";
-import { Shield, AlertTriangle, MapPin, Music, Users, Camera, Play, Volume2, Heart, Eye, EyeOff, LogOut } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  Shield,
+  AlertTriangle,
+  MapPin,
+  Eye,
+  EyeOff,
+  Bell,
+  FileText,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import { Progress } from "@/components/ui/progress";
-import { useAuth } from "@/contexts/AuthContext";
+import { Badge } from "@/components/ui/badge";
+import { useNavigate } from "react-router-dom";
 import GeofencingMonitor from "@/GeofencingMonitor";
-import CulturalModal, { CULTURAL_DATA } from "@/CulturalModal";
-import traditionalDance from "@/assets/traditional-dance.jpg";
-import northeastNature from "@/assets/northeast-nature.jpg";
-import traditionalCrafts from "@/assets/traditional-crafts.jpg";
-import { supabase } from "@/lib/supabaseClient";
+import { createClient } from "@supabase/supabase-js";
+
+// SUPABASE
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL!,
+  import.meta.env.VITE_SUPABASE_ANON_KEY!
+);
 
 const TouristDashboard = () => {
-  const { user, logout } = useAuth();
-  const [showBlockchainId, setShowBlockchainId] = useState(false);
-  const [blockchainId, setBlockchainId] = useState<string | null>(null);
-  const [verificationCode, setVerificationCode] = useState("");
+  const navigate = useNavigate();
+
+  const [storedBlockchainId, setStoredBlockchainId] = useState<string | null>(null);
+  const [last4, setLast4] = useState("");
+  const [showId, setShowId] = useState(false);
   const [sosActive, setSosActive] = useState(false);
-  const [currentSong, setCurrentSong] = useState<number | null>(null);
-  const [selectedCulturalItem, setSelectedCulturalItem] = useState<any>(null);
-  const [modalOpen, setModalOpen] = useState(false);
-useEffect(() => {
-  const fetchBlockchainId = async () => {
-    if (!user?.id) return;
 
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("blockchain_id")
-      .eq("id", user.id)
-      .single();
+  const [incidentType, setIncidentType] = useState("");
+  const [incidentDesc, setIncidentDesc] = useState("");
 
-    if (!error) {
-      setBlockchainId(data?.blockchain_id);
+  // LOAD USER
+  useEffect(() => {
+    const saved = localStorage.getItem("user");
+    if (saved) {
+      const u = JSON.parse(saved);
+      setStoredBlockchainId(u.blockchainId);
     }
+  }, []);
+
+  // REVEAL ID
+  const handleRevealId = () => {
+    if (!storedBlockchainId) return;
+    if (storedBlockchainId.slice(-4) === last4) setShowId(true);
+    else alert("Last 4 digits incorrect");
   };
 
-  fetchBlockchainId();
-}, [user]);
-
-
-
-  const folkSongs = [
-    { name: "Bihu Geet", region: "Assam", description: "Traditional spring festival song" },
-    { name: "Lai Haraoba", region: "Manipur", description: "Ancient ritualistic song" },
-    { name: "Ka Pom-Blang Nongkrem", region: "Meghalaya", description: "Harvest celebration melody" },
-    { name: "Cheraw Song", region: "Mizoram", description: "Bamboo dance accompaniment" }
-  ];
-
-  const folkDances = [
-    { name: "Bihu Dance", region: "Assam", performers: "Groups", season: "Spring" },
-    { name: "Manipuri Dance", region: "Manipur", performers: "Solo/Group", season: "All" },
-    { name: "Nongkrem Dance", region: "Meghalaya", performers: "Community", season: "Autumn" },
-    { name: "Cheraw Dance", region: "Mizoram", performers: "Group", season: "Festival" }
-  ];
-
-  const nearbyAttractions = [
-    { name: "Kaziranga National Park", distance: "45 km", type: "Wildlife", rating: 4.8 },
-    { name: "Majuli Island", distance: "32 km", type: "Cultural", rating: 4.6 },
-    { name: "Kamakhya Temple", distance: "12 km", type: "Religious", rating: 4.7 },
-    { name: "Shillong Peak", distance: "78 km", type: "Natural", rating: 4.5 }
-  ];
-
-  const handleSOS = () => {
+  // SEND SOS (INSERT TO SUPABASE)
+  const handleSOS = async () => {
     setSosActive(true);
-    // Simulate SOS activation
-    setTimeout(() => setSosActive(false), 5000);
+
+    await supabase.from("incidents").insert([
+      {
+        type: "Emergency",
+        description: "SOS triggered by tourist",
+        location: "Current Location",
+        priority: "High",
+        tourist_name: "Demo Tourist",
+      },
+    ]);
+
+    alert("🚨 SOS Sent to Police");
+    setTimeout(() => setSosActive(false), 3000);
   };
 
-  const revealBlockchainId = () => {
-    if (verificationCode === "1234") { // Demo verification
-      setShowBlockchainId(true);
-    } else {
-      alert("Invalid verification code");
+  // REPORT INCIDENT
+  const submitIncident = async () => {
+    if (!incidentType || !incidentDesc) {
+      alert("Fill all fields");
+      return;
     }
-  };
 
-  const openCulturalModal = (itemId: string) => {
-    const item = CULTURAL_DATA.find(item => item.id === itemId);
-    if (item) {
-      setSelectedCulturalItem(item);
-      setModalOpen(true);
-    }
-  };
+    await supabase.from("incidents").insert([
+      {
+        type: incidentType,
+        description: incidentDesc,
+        location: "Current Location",
+        priority: "Medium",
+        tourist_name: "Demo Tourist",
+      },
+    ]);
 
-  const handleLogout = () => {
-    logout();
+    setIncidentType("");
+    setIncidentDesc("");
+    alert("Incident sent to police");
   };
 
   return (
-    <div className="min-h-screen bg-background pattern-tribal">
-      {/* Header */}
-      <header className="bg-card/80 backdrop-blur-sm border-b border-border sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Shield className="h-8 w-8 text-primary" />
-            <div>
-              <h1 className="text-xl font-bold">Tourist Dashboard</h1>
-              <p className="text-sm text-muted-foreground">Welcome to North East India</p>
-            </div>
+    <div className="min-h-screen bg-gray-50">
+
+      {/* HEADER */}
+      <header className="bg-white border-b">
+        <div className="container mx-auto px-6 py-4 flex justify-between">
+          <div className="flex items-center gap-2">
+            <Shield className="text-green-600" />
+            <h1 className="text-xl font-bold">Tourist Safety Dashboard</h1>
           </div>
-          <div className="flex items-center space-x-4">
-            <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30">
-              Location: Guwahati, Assam
-            </Badge>
-            <Button variant="outline" onClick={handleLogout}>
-              <LogOut className="h-4 w-4 mr-2" />
-              Logout
-            </Button>
-          </div>
+          <Button variant="outline" onClick={() => navigate(-1)}>
+            ← Back
+          </Button>
         </div>
       </header>
 
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Left Column - Emergency & Quick Actions */}
-          <div className="space-y-6">
-            {/* SOS Emergency */}
-            <Card className={`card-cultural border-0 ${sosActive ? 'bg-destructive/10 animate-pulse' : ''}`}>
-              <CardHeader className="text-center pb-4">
-                <CardTitle className="flex items-center justify-center space-x-2">
-                  <AlertTriangle className="h-6 w-6 text-destructive" />
-                  <span>Emergency SOS</span>
-                </CardTitle>
-                <CardDescription>
-                  {sosActive ? "SOS ACTIVATED - Help is on the way!" : "Press for immediate assistance"}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="text-center">
-                <Button 
-                  onClick={handleSOS}
-                  className={`w-full py-8 text-lg font-bold ${sosActive ? 'bg-destructive' : 'bg-destructive/90 hover:bg-destructive'}`}
-                  disabled={sosActive}
-                >
-                  {sosActive ? "SOS ACTIVE" : "EMERGENCY SOS"}
-                </Button>
-                {sosActive && (
-                  <p className="text-sm text-muted-foreground mt-2">
-                    Location shared with nearest police station
-                  </p>
-                )}
-              </CardContent>
-            </Card>
+      <div className="container mx-auto px-6 py-8 grid md:grid-cols-3 gap-6">
 
-            {/* Geofencing Monitor */}
-            <GeofencingMonitor />
+        {/* LEFT */}
+        <div className="space-y-6">
 
-            {/* Blockchain ID */}
-            <Card className="card-cultural border-0">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center space-x-2">
-                  <Shield className="h-5 w-5" />
-                  <span>Blockchain Safety ID</span>
-                </CardTitle>
-                <CardDescription>Secure digital identity verification</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {!showBlockchainId ? (
-                  <div className="space-y-3">
-                    <Label htmlFor="verification">Enter last 4 digits of Aadhar/Passport:</Label>
-                    <Input
-                      id="verification"
-                      type="password"
-                      value={verificationCode}
-                      onChange={(e) => setVerificationCode(e.target.value)}
-                      maxLength={4}
-                      placeholder="****"
-                    />
-                    <Button onClick={revealBlockchainId} className="w-full" variant="outline">
-                      <Eye className="h-4 w-4 mr-2" />
-                      Reveal Blockchain ID
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="bg-primary/5 border border-primary/20 rounded-lg p-3">
-                      <p className="text-sm font-medium">Your Blockchain ID:</p>
-                      <div className="flex items-center justify-between gap-2">
-  <p className="font-mono text-primary break-all">
-    {blockchainId || "Loading..."}
-  </p>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-red-600 flex gap-2">
+                <AlertTriangle /> Emergency SOS
+              </CardTitle>
+              <CardDescription>Immediate police assistance</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button
+                className="w-full bg-red-600"
+                onClick={handleSOS}
+                disabled={sosActive}
+              >
+                {sosActive ? "SOS ACTIVE..." : "SEND SOS"}
+              </Button>
+            </CardContent>
+          </Card>
 
-  <Button
-    size="sm"
-    variant="outline"
-    onClick={() => {
-      navigator.clipboard.writeText(blockchainId || "");
-      alert("Blockchain ID copied!");
-    }}
-  >
-    Copy
-  </Button>
-</div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Blockchain Safety ID</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {!showId ? (
+                <>
+                  <Label>Enter Last 4 Digits</Label>
+                  <Input value={last4} onChange={(e) => setLast4(e.target.value)} />
+                  <Button onClick={handleRevealId}>
+                    <Eye className="mr-2 h-4 w-4" /> Reveal ID
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <p className="font-mono text-green-600">{storedBlockchainId}</p>
+                  <Button variant="outline" onClick={() => setShowId(false)}>
+                    <EyeOff className="mr-2 h-4 w-4" /> Hide
+                  </Button>
+                </>
+              )}
+            </CardContent>
+          </Card>
 
+          <Card>
+            <CardHeader>
+              <CardTitle>Account Status</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Badge className="bg-green-600">Verified Tourist</Badge>
+            </CardContent>
+          </Card>
 
-                    </div>
-                    <Button 
-                      onClick={() => setShowBlockchainId(false)} 
-                      className="w-full" 
-                      variant="outline"
-                      size="sm"
-                    >
-                      <EyeOff className="h-4 w-4 mr-2" />
-                      Hide ID
-                    </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Middle Column - Cultural Content */}
-          <div className="space-y-6">
-            {/* Cultural Heritage */}
-            <Card className="card-cultural border-0">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Music className="h-5 w-5 text-accent" />
-                  <span>Folk Songs of North East</span>
-                </CardTitle>
-                <CardDescription>Traditional melodies from across the region</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {folkSongs.map((song, index) => (
-                  <div 
-                    key={index} 
-                    className="flex items-center justify-between p-3 bg-accent/5 rounded-lg cursor-pointer hover:bg-accent/10 transition-colors"
-                    onClick={() => openCulturalModal('bihu-geet')}
-                  >
-                    <div className="flex-1">
-                      <h4 className="font-medium">{song.name}</h4>
-                      <p className="text-sm text-muted-foreground">{song.region} • {song.description}</p>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setCurrentSong(currentSong === index ? null : index);
-                      }}
-                    >
-                      {currentSong === index ? <Volume2 className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                    </Button>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-
-            {/* Folk Dances */}
-            <Card className="card-cultural border-0">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Users className="h-5 w-5 text-primary" />
-                  <span>Traditional Dances</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-3">
-                  {folkDances.map((dance, index) => (
-                    <div 
-                      key={index} 
-                      className="text-center p-3 bg-primary/5 rounded-lg cursor-pointer hover:bg-primary/10 transition-colors"
-                      onClick={() => openCulturalModal('manipuri-dance')}
-                    >
-                      <h4 className="font-medium text-sm">{dance.name}</h4>
-                      <p className="text-xs text-muted-foreground">{dance.region}</p>
-                      <Badge variant="outline" className="mt-1 text-xs">{dance.performers}</Badge>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-4">
-                  <img 
-                    src={traditionalDance} 
-                    alt="Traditional Dance" 
-                    className="w-full h-32 object-cover rounded-lg shadow-cultural cursor-pointer hover:opacity-80 transition-opacity"
-                    onClick={() => openCulturalModal('manipuri-dance')}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Cultural Richness */}
-            <Card className="card-cultural border-0">
-              <CardHeader>
-                <CardTitle>Cultural Diversity</CardTitle>
-                <CardDescription>Discover the rich heritage of North East India</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-primary">200+</div>
-                    <div className="text-xs text-muted-foreground">Tribal Groups</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-accent">150+</div>
-                    <div className="text-xs text-muted-foreground">Languages</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-secondary">50+</div>
-                    <div className="text-xs text-muted-foreground">Festivals</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-primary">8</div>
-                    <div className="text-xs text-muted-foreground">States</div>
-                  </div>
-                </div>
-                <img 
-                  src={traditionalCrafts} 
-                  alt="Traditional Crafts" 
-                  className="w-full h-24 object-cover rounded-lg cursor-pointer hover:opacity-80 transition-opacity"
-                  onClick={() => openCulturalModal('bamboo-crafts')}
-                />
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Right Column - Attractions & Information */}
-          <div className="space-y-6">
-            {/* Nearby Attractions */}
-            <Card className="card-cultural border-0">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <MapPin className="h-5 w-5 text-accent" />
-                  <span>Nearby Attractions</span>
-                </CardTitle>
-                <CardDescription>Discover amazing places around you</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {nearbyAttractions.map((attraction, index) => (
-                  <div 
-                    key={index} 
-                    className="p-3 bg-card border border-border/50 rounded-lg cursor-pointer hover:bg-accent/5 transition-colors"
-                    onClick={() => openCulturalModal('kaziranga')}
-                  >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <h4 className="font-medium">{attraction.name}</h4>
-                        <div className="flex items-center space-x-2 mt-1">
-                          <Badge variant="outline" className="text-xs">{attraction.type}</Badge>
-                          <span className="text-xs text-muted-foreground">{attraction.distance}</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-1">
-                        <Heart className="h-4 w-4 fill-accent text-accent" />
-                        <span className="text-sm font-medium">{attraction.rating}</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-                <Button variant="outline" className="w-full mt-4">
-                  <Camera className="h-4 w-4 mr-2" />
-                  View All Attractions
-                </Button>
-              </CardContent>
-            </Card>
-
-            {/* Travel Safety History */}
-            <Card className="card-cultural border-0">
-              <CardHeader>
-                <CardTitle>Travel History</CardTitle>
-                <CardDescription>Your recent journeys</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {[
-                  { location: "Kaziranga", date: "Dec 8", status: "Completed" },
-                  { location: "Shillong", date: "Dec 5", status: "Completed" },
-                  { location: "Tawang", date: "Dec 1", status: "Completed" }
-                ].map((trip, index) => (
-                  <div key={index} className="flex items-center justify-between p-2 border-l-4 border-primary/30 pl-3">
-                    <div>
-                      <p className="font-medium text-sm">{trip.location}</p>
-                      <p className="text-xs text-muted-foreground">{trip.date}</p>
-                    </div>
-                    <Badge variant="outline" className="bg-primary/10 text-primary">{trip.status}</Badge>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-
-            {/* Flora & Fauna */}
-            <Card className="card-cultural border-0">
-              <CardHeader>
-                <CardTitle>Biodiversity Highlights</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <img 
-                  src={northeastNature} 
-                  alt="North East Nature" 
-                  className="w-full h-32 object-cover rounded-lg mb-3 cursor-pointer hover:opacity-80 transition-opacity"
-                  onClick={() => openCulturalModal('red-panda')}
-                />
-                <div className="grid grid-cols-2 gap-2 text-sm">
-                  <div className="text-center p-2 bg-primary/5 rounded">
-                    <div className="font-bold text-primary">3,000+</div>
-                    <div className="text-xs text-muted-foreground">Plant Species</div>
-                  </div>
-                  <div className="text-center p-2 bg-accent/5 rounded">
-                    <div className="font-bold text-accent">500+</div>
-                    <div className="text-xs text-muted-foreground">Bird Species</div>
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground mt-3">
-                  Home to red pandas, one-horned rhinoceros, and countless endemic species
-                </p>
-              </CardContent>
-            </Card>
-          </div>
         </div>
-      </div>
 
-      {/* Cultural Modal */}
-      <CulturalModal 
-        item={selectedCulturalItem}
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-      />
+        {/* MIDDLE */}
+        <div className="space-y-6">
+          <GeofencingMonitor />
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex gap-2">
+                <MapPin /> Nearby Safety Services
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Button variant="outline" className="w-full">Police Station</Button>
+              <Button variant="outline" className="w-full">Hospital</Button>
+              <Button variant="outline" className="w-full">Tourist Help Desk</Button>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex gap-2">
+                <Bell /> Safety Alerts
+              </CardTitle>
+            </CardHeader>
+            <CardContent>No active alerts</CardContent>
+          </Card>
+        </div>
+
+        {/* RIGHT */}
+        <div className="space-y-6">
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex gap-2">
+                <FileText /> Report Incident
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <select
+                className="w-full border p-2 rounded"
+                value={incidentType}
+                onChange={(e) => setIncidentType(e.target.value)}
+              >
+                <option value="">Select Type</option>
+                <option>Theft</option>
+                <option>Harassment</option>
+                <option>Accident</option>
+                <option>Suspicious Activity</option>
+              </select>
+
+              <textarea
+                className="w-full border p-2 rounded"
+                rows={3}
+                value={incidentDesc}
+                onChange={(e) => setIncidentDesc(e.target.value)}
+                placeholder="Describe what happened..."
+              />
+
+              <Button className="w-full bg-green-600" onClick={submitIncident}>
+                Submit Report
+              </Button>
+            </CardContent>
+          </Card>
+
+        </div>
+
+      </div>
     </div>
   );
 };

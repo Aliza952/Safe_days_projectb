@@ -115,9 +115,9 @@ localStorage.setItem(
      email: email,     // ✅ ADD THIS
     blockchainId: fakeId,
     password: password,
+    role: "tourist", 
   })
 );
-
 
 // ✅ SAVE TO SUPABASE PROFILE
 await supabase
@@ -128,8 +128,6 @@ await supabase
   .eq("email", email);
 
 return;
-
-
 
 // ✅ SHOW BLOCKCHAIN ID
 // If email confirmations are OFF, a session exists immediately. If ON, user must verify email first.

@@ -28,7 +28,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom"; // ✅ keep just one
 import CulturalModal, { CULTURAL_DATA } from "@/CulturalModal";
-import heroImage from "@/assets/hero-northeast.jpg";
+import heroVideo from "@/assets/hero-video.mp4";
 import traditionalDance from "@/assets/traditional-dance.jpg";
 import northeastNature from "@/assets/northeast-nature.jpg";
 import traditionalCrafts from "@/assets/traditional-crafts.jpg";
@@ -170,7 +170,8 @@ const handleQuickQuery = async (text: string) => {
 };
 
   return (
-    <div className="min-h-screen text-white bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
+    <div className="min-h-screen text-white animated-bg relative overflow-hidden">
+
       {/* Header Navigation */}
       <header className="sticky top-0 z-50 border-b border-white/10 bg-slate-900/70 backdrop-blur-md">
         <div className="container mx-auto px-4 py-4 grid grid-cols-3 items-center">
@@ -305,15 +306,22 @@ const handleQuickQuery = async (text: string) => {
           </div>
 
           {/* Right: media card */}
-          <div className="order-1 md:order-2">
-            <div className="rounded-3xl overflow-hidden bg-white/5 border border-white/10 backdrop-blur shadow-[0_0_24px_rgba(34,211,238,0.25)]">
-              <img
-                src={heroImage}
-                alt="North East India Landscape"
-                className="w-full h-[360px] md:h-[460px] object-cover"
-              />
-            </div>
-          </div>
+          {/* Right: media card */}
+<div className="order-1 md:order-2">
+  <div className="relative rounded-3xl overflow-hidden bg-white/5 border border-white/10 backdrop-blur shadow-[0_0_24px_rgba(34,211,238,0.25)] h-[360px] md:h-[460px]">
+
+    <video
+      src={heroVideo}
+      autoPlay
+      muted
+      loop
+      playsInline
+      className="absolute inset-0 w-full h-full object-cover"
+    />
+
+  </div>
+</div>
+
         </div>
       </section>
 
@@ -370,7 +378,7 @@ const handleQuickQuery = async (text: string) => {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
             {[
               {
                 role: "Tourist",
@@ -383,18 +391,6 @@ const handleQuickQuery = async (text: string) => {
                 description: "Incident monitoring, emergency response",
                 bg: "from-red-500/15 to-red-500/5",
                 href: "/police",
-              },
-              {
-                role: "Transport",
-                description: "Vehicle tracking, permit management",
-                bg: "from-cyan-400/15 to-cyan-400/5",
-                href: "/transport",
-              },
-              {
-                role: "Super Admin",
-                description: "Full system control & analytics",
-                bg: "from-slate-500/15 to-slate-500/5",
-                href: "/superadmin",
               },
             ].map((dashboard, index) => (
               <Card
@@ -433,7 +429,7 @@ const handleQuickQuery = async (text: string) => {
                 <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-white/5 border border-white/10">
                   <Shield className="h-4 w-4 text-cyan-300" />
                 </span>
-                <span className="text-lg font-semibold">NE Tourist Safety</span>
+                <span className="text-lg font-semibold">Tourist Safety</span>
               </div>
               <p className="text-sm text-white/70">Smart Safety System</p>
               <p className="text-sm text-white/70">
@@ -510,42 +506,6 @@ const handleQuickQuery = async (text: string) => {
                   <span>safety@netourist.gov.in</span>
                 </div>
               </div>
-
-              <div className="mt-4 ml-4">
-                <h4 className="font-medium text-sm mb-2">Connect With Us</h4>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    className={`p-2 rounded-lg bg-[#0A66C2] text-white hover:opacity-90 shadow-md ${focusRing}`}
-                    onClick={() =>
-                      window.open(
-                        "https://linkedin.com/company/ne-tourist-safety",
-                        "_blank"
-                      )
-                    }
-                  >
-                    <Linkedin className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    className={`p-2 rounded-lg bg-neutral-800 text-white hover:bg-neutral-700 shadow-md ${focusRing}`}
-                    onClick={() =>
-                      window.open("https://github.com/ne-tourist-safety", "_blank")
-                    }
-                  >
-                    <Github className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    className={`p-2 rounded-lg bg-cyan-600 text-slate-900 hover:bg-cyan-500 font-semibold shadow-md ${focusRing}`}
-                    onClick={() =>
-                      window.open("mailto:safety@netourist.gov.in", "_blank")
-                    }
-                  >
-                    <Mail className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -557,25 +517,20 @@ const handleQuickQuery = async (text: string) => {
                 reserved.
               </p>
               <div className="flex gap-6 text-sm">
-                <button
-                  onClick={() => navigate("/about")}
-                  className="text-white/70 hover:text-white transition-colors"
-                >
-                  Privacy Policy
-                </button>
-                <button
-                  onClick={() => navigate("/about")}
-                  className="text-white/70 hover:text-white transition-colors"
-                >
-                  Terms of Service
-                </button>
-                <button
-                  onClick={() => navigate("/about")}
-                  className="text-white/70 hover:text-white transition-colors"
-                >
-                  Accessibility
-                </button>
-              </div>
+  <button
+    onClick={() => navigate("/privacy-policy")}
+    className="text-white/70 hover:text-white transition-colors"
+  >
+    Privacy Policy
+  </button>
+
+  <button
+    onClick={() => navigate("/terms-of-service")}
+    className="text-white/70 hover:text-white transition-colors"
+  >
+    Terms of Service
+  </button>
+</div>
             </div>
             <p className="text-xs text-white/60 mt-4 text-center">
               Built with ❤️ and innovation to protect every traveler, everywhere.

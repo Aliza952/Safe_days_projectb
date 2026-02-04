@@ -16,7 +16,7 @@ const supabase = createClient(
   import.meta.env.VITE_SUPABASE_ANON_KEY!
 );
 
-type RoleId = "tourist" | "police" | "transport" | "superadmin";
+type RoleId = "tourist" | "police";
 
 const roleOptions: {
   id: RoleId;
@@ -26,8 +26,6 @@ const roleOptions: {
 }[] = [
   { id: "tourist", label: "Tourist", icon: User, description: "Your trip, your safety hub" },
   { id: "police", label: "Police", icon: Shield, description: "Monitor incidents & alerts" },
-  { id: "transport", label: "Transport", icon: Car, description: "Manage mobility ops" },
-  { id: "superadmin", label: "Superadmin", icon: UserCog, description: "System administration" },
 ];
 
 const Login = () => {
@@ -45,6 +43,28 @@ const Login = () => {
   e.preventDefault();
 
   if (!selectedRole) return;
+// ============================
+// DEMO POLICE LOGIN
+// ============================
+if (
+  selectedRole === "police" &&
+  identifier === "police@demo.com" &&
+  password === "police123"
+) {
+  setUser({
+    id: "police-demo",
+    full_name: "Demo Police Officer",
+    role: "police",
+  });
+
+  toast({
+    title: "Police Login Successful",
+    description: "Welcome to Police Command Center",
+  });
+
+  navigate("/police");
+  return;
+}
 
   const savedUser = localStorage.getItem("user");
 
@@ -61,9 +81,11 @@ const Login = () => {
 
   // Check blockchain ID + password
   if (
-    (identifier === user.blockchainId || identifier === user.email) &&
-  password === user.password
-  ) {
+  (identifier === user.blockchainId || identifier === user.email) &&
+  password === user.password &&
+  selectedRole === user.role
+)
+ {
     setUser({
       id: "local-user",
       full_name: user.name,
@@ -215,16 +237,6 @@ const Login = () => {
                   {isLoading ? "Authenticating…" : "Access Dashboard"}
                 </Button>
               </form>
-
-              <div className="mt-5 rounded-xl border border-white/20 bg-white/10 p-4 text-sm text-gray-200">
-                <p className="mb-2 font-medium text-white">Demo credentials</p>
-                <ul className="space-y-1 text-xs text-gray-300">
-                  <li><strong>Tourist:</strong> ID: 12345, Last 4 digits: 1234</li>
-                  <li><strong>Police:</strong> ID: police001, Password: demo123</li>
-                  <li><strong>Transport:</strong> ID: transport001, Password: demo123</li>
-                  <li><strong>Super Admin:</strong> ID: superadmin, Password: demo123</li>
-                </ul>
-              </div>
 
               <div className="mt-4 text-center">
                 <Button
